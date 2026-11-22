@@ -1,6 +1,6 @@
 # Soccer Monitor Wiki
 
-Welcome to the Soccer Monitor documentation. This project includes a live soccer Under monitor, a separate websocket-based soccer monitor, and an S&P 500 stock scanner.
+Welcome to the Soccer Monitor documentation. The live soccer Under monitor tracks selected Polymarket markets and sends Telegram alerts.
 
 ## Getting started
 
@@ -11,9 +11,9 @@ Welcome to the Soccer Monitor documentation. This project includes a live soccer
 
 ## Developer guides
 
-- [System Overview](System-Overview) — entry points, configuration, state and deployment.
-- [Soccer Monitors](Soccer-Monitors) — polling, websocket alerts, and the Telegram control panel.
-- [Stock Bot and Tools](Stock-Bot-and-Tools) — crossover detection and maintenance scripts.
+- [System Overview](System-Overview) — configuration, state and deployment.
+- [Soccer Monitors](Soccer-Monitors) — polling alerts and the Telegram control panel.
 
 These pages describe the code as reviewed on 2026-11-22. The wiki and the repository docs are separate; changes to one do not automatically update the other.
+
 

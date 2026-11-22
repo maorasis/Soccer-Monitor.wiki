@@ -81,6 +81,3 @@ Use 24-hour times and an IANA timezone name, such as `Europe/London`. Start and 
 
 If alerts are missing, check that the server is running, your league is enabled, the schedule is active, and an eligible market has an ask at or below its limit. Check **Live Markets**, its timestamp, and **Status**; the same market may already have alerted. Use the test notification to check delivery.
 
-## Other parts of the project
-
-The repository also contains a separate websocket-based soccer dip monitor and an S&P 500 stock crossover alert bot. They are separate programs and do not all use the controls or alert rules described above. See [System Overview](System-Overview) and [Stock Bot and Tools](Stock-Bot-and-Tools).
