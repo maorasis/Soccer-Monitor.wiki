@@ -4,6 +4,8 @@ Welcome to the Soccer Monitor documentation. This project includes a live soccer
 
 ## Getting started
 
+- [User Guide](User-Guide) — a beginner-friendly introduction to the bot and its Telegram controls.
+
 - [Project README](https://github.com/maorasis/Soccer-Monitor/blob/main/README.md) — setup and Telegram controls.
 - [Oracle deployment guide](https://github.com/maorasis/Soccer-Monitor/blob/main/oracle_daemon_guide.md) — server setup and operations.
 
@@ -14,3 +16,4 @@ Welcome to the Soccer Monitor documentation. This project includes a live soccer
 - [Stock Bot and Tools](Stock-Bot-and-Tools) — crossover detection and maintenance scripts.
 
 These pages describe the code as reviewed on 2026-11-22. The wiki and the repository docs are separate; changes to one do not automatically update the other.
+
