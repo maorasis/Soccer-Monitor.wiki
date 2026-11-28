@@ -1,94 +1,102 @@
-# ⚽ Soccer Monitor Wiki
+# ⚽ Football Under Monitor
 
-Welcome! This guide explains what the live soccer bot does and how to use its Telegram controls. The bot must already be installed and running, and your Telegram chat must be configured by the person hosting it. For installation, see the [Oracle deployment guide](https://github.com/maorasis/Soccer-Monitor/blob/main/oracle_daemon_guide.md).
+A Telegram bot that alerts you when live soccer **Under** markets on Polymarket get cheap. It only sends information. It never places orders.
 
-## 👀 What the bot does
+**Before you start:** the bot must be running and your chat configured by the host. Installation: [Oracle deployment guide](https://github.com/maorasis/Soccer-Monitor/blob/main/soccer_monitor/oracle_daemon_guide.md). Technical details: [Soccer Monitors](Soccer-Monitors).
 
-The bot watches eligible **live soccer matches** from your enabled leagues on Polymarket. Approximately once a minute during your monitoring schedule, it checks the cheapest available offer to sell (the **lowest ask**) for these full-game markets:
+## 👀 How it works
 
-| Market | Default alert limit |
-| --- | ---: |
-| Under 5.5 goals | 80¢ |
-| Under 6.5 goals | 85¢ |
-| Under 7.5 goals | 85¢ |
+About every **15 seconds** during your monitoring hours, the bot checks the **lowest ask** (cheapest sell offer) of live, full-game Under markets in your enabled leagues:
 
-For example, **Under 5.5 goals** means the match ends with five or fewer total goals. If its lowest ask is 80¢ and your limit is 80¢, the bot sends an alert with match details and a link to Polymarket. A market can qualify on its first observation; it does not have to cross the limit while the bot is watching. The bot sends information—it does not place orders or make bets.
+| Market | Wins if total goals are | Default limit |
+| --- | --- | ---: |
+| Under 5.5 | 5 or fewer | 80¢ |
+| Under 6.5 | 6 or fewer | 85¢ |
+| Under 7.5 | 7 or fewer | 85¢ |
 
-**Example alert:** A Premier League match has an Under 5.5 ask of 79¢ and an 80¢ limit. The bot can send a message showing the match, league, line, ask, limit, and a Polymarket link. ⚽
+- **Alert rule:** ask **at or below** the limit → alert with match, league, line, ask, limit and a Polymarket link.
+  *Example:* Under 5.5 at 79¢, limit 80¢ → alert.
+- **First look counts:** the price doesn't need to drop while the bot watches. Already low on the first check is enough.
+- **Once per market:** each market alerts once, even across restarts, unless you [rearm](#-rearm-an-alert) it.
+- **Prices move:** prices and order books can change between checks and before you open the link.
 
-The bot normally alerts once per market token, including across restarts. You can rearm a line for a follow-up as described below. A sent alert does not mean the price will remain available: prices and order books can change between checks and when you open the link.
+## 🚀 Control panel
 
-## 🚀 Open the control panel
+1. Open the bot's chat in Telegram and send `/start` or `/menu`.
+2. Tap buttons. **Main menu** / **Back** return.
+3. Send `/cancel` to abort a threshold or schedule edit.
 
-1. Open your configured bot conversation in Telegram.
-2. Send `/start` or `/menu`.
-3. Tap a button to use the control panel. Use **Main menu** or **Back** to return.
+Only the configured chat can control the bot. No response? Ask the host to check the chat ID.
 
-While entering a threshold or schedule, send `/cancel` to stop the edit. Only the configured chat can control the bot; ask the host to check the chat ID if it does not respond.
+## 🏆 Leagues
 
-## 🏆 Choose leagues
+**Manage Leagues** → tap a league to toggle it (✅ on / ❌ off).
 
-Tap **Manage Leagues**. Each supported league shows a ✅ when enabled or ❌ when disabled. Tap a league to switch it on or off.
+- Only enabled leagues are checked. Disabling keeps the league's saved limits.
+- Supported leagues include **Primeira Liga** 🇵🇹 and **Eredivisie** 🇳🇱. On bots set up before they were added, they start disabled.
 
-**Example:** Leave Premier League enabled and tap La Liga to disable it. The bot will continue checking Premier League markets, while La Liga markets are excluded. ✅
+## 🎯 Alert limits
 
-The bot checks markets in enabled leagues only. Turning a league off does not erase its saved thresholds, so they can be used again when you re-enable it.
+The limit is the highest ask that triggers an alert. Enter it in **cents**: `80` = 80¢, `85.5` = 85.5¢. Allowed range: above 0, up to 100.
 
-## 🎯 Change an alert limit
+| Goal | Steps |
+| --- | --- |
+| One league | **Edit Thresholds** → league → line → send value → wait for confirmation |
+| One line, all leagues | **Edit Thresholds → All leagues** → line → send value → wait for confirmation |
+| View limits | **View Thresholds** (✏️ = custom, unmarked = default; also shows enabled state; **Next** / **Previous** to browse) |
 
-A threshold is the maximum ask that qualifies for an alert. Enter the value in **cents**, not dollars; for example, enter `80` for 80¢ or `85.5` for 85.5¢. Values must be greater than zero and no more than 100.
+"All leagues" overwrites that line in **every** league, disabled ones included. Other lines stay as they are.
+*Example:* Under 6.5 → `88` sets 88¢ for Under 6.5 everywhere. Under 5.5 and 7.5 don't change.
 
-### ✏️ Change one league
+## ⚽ Live Markets
 
-1. Tap **Edit Thresholds**.
-2. Choose the league, then choose an Under line.
-3. Send the new limit, such as `80`.
-4. Wait for the saved confirmation.
+**Live Markets** shows active games in enabled leagues, listing only Under markets whose ask is **at or below** that league-and-line limit. Markets above the limit or with no ask are hidden.
+*Example:* with an 80¢ limit, 79¢ and 80¢ appear; 82¢ doesn't.
 
-### 🌍 Change one line for all leagues
-
-1. Tap **Edit Thresholds → All leagues**.
-2. Choose the Under line.
-3. Send the new limit and wait for confirmation.
-
-**Example:** Set Under 6.5 to `88`. The limit becomes 88¢ for Under 6.5 in every supported league; Under 5.5 and Under 7.5 keep their existing limits. 🌍
-
-This replaces existing limits for that line across every supported league, including disabled leagues. Other Under lines are unchanged.
-
-### 📋 Check limits
-
-Tap **View Thresholds** to see the effective limit for each league and line. The ✏️ marker indicates a custom setting; unmarked values are defaults. The display also shows whether each league is enabled. Use **Next** and **Previous** to browse the list.
-
-## ⚽ View live markets
-
-Tap **Live Markets** to fetch eligible live matches, Under markets and their latest lowest asks. The screen shows the current limit and fetch time. **No ask** means no valid sell offer was returned. For example, `Ask: 82¢ · Current limit: 80¢` means the ask was above the limit when fetched.
-
-Opening the view or changing pages fetches again, even outside monitoring hours. Prices can change after the fetch. Opening the view does not send alerts; a qualifying market may already have alerted. If fetching fails, the bot displays an error.
+- Shows the current limit and the fetch time.
+- Every open or page change fetches again, even outside monitoring hours. Prices can change after the fetch.
+- Viewing never sends alerts. A listed market may already have alerted.
+- A failed fetch shows an error.
 
 ## 🔁 Rearm an alert
 
-Tap **Rearm in 15 min** on an alert to schedule one follow-up for that exact market line. The countdown starts when you tap. After it expires, the first scheduled poll that finds the market still live and its lowest ask at or below the current limit sends the follow-up. If the ask is above the limit, the rearm remains pending while the market is live. The follow-up has a new rearm button. Tapping the same button again does not restart the timer.
+Tap **Rearm in 15 min** on an alert to get **one** follow-up for that market line:
 
-To change the delay on future alerts, choose **Alert Cooldown** in `/menu` and enter a whole number from **2 to 1,440 minutes**. Existing buttons keep their displayed delay, and scheduled rearms keep their deadline. Rearms are stored in `live_under_alerts.sqlite3` and survive restarts; retain that file when moving the service.
+- The countdown starts when you tap. Tapping again doesn't restart it.
+- After it ends, the first poll that finds the market live and the ask at or below the current limit sends the follow-up. Until then, it stays pending while the market is live.
+- The follow-up has its own rearm button.
 
-## 🕒 Set monitoring hours
+**Change the delay:** **Alert Cooldown** in `/menu` → whole number from **2 to 1,440** minutes. This applies to future alerts only. Existing buttons and scheduled rearms keep their timing.
 
-Tap **Monitoring Schedule** to see the current hours and whether the bot is inside its monitoring window. Outside the window, the screen shows the next start. The default is **14:00–23:00, Asia/Jerusalem**.
+Rearms survive restarts (stored in `live_under_alerts.sqlite3`). Keep that file when moving the server.
 
-To change it:
+## 🕒 Monitoring hours
 
-1. Tap **Change schedule**.
-2. Send the start time, end time, and timezone together. For example:
+**Monitoring Schedule** shows the hours, whether monitoring is active now, and the next start if not. Default: **14:00–23:00 Asia/Jerusalem**.
 
-   `14:00 23:00 Asia/Jerusalem`
+To change: **Change schedule** → send `start end timezone`, e.g. `14:00 23:00 Asia/Jerusalem` → wait for confirmation. The change applies from the next poll.
 
-3. Wait for the saved confirmation. Changes apply on the next poll.
+- 24-hour times. IANA timezone name, e.g. `Europe/London`.
+- Start and end must differ. Overnight works: `22:00 02:00 Asia/Jerusalem`.
 
-Use 24-hour times and an IANA timezone name, such as `Europe/London`. Start and end must differ. Overnight windows such as `22:00 02:00 Asia/Jerusalem` are supported.
+## 🗓 Daily report
 
-## 🔔 Check status and test delivery
+After a day with at least one alert, you get a summary at **09:00** (monitoring timezone). No alerts, no report.
 
-- **Status** shows the active league count, schedule, default limits, custom-limit count, and recorded API health.
-- **Send Test Notification** sends a labeled test message using the alert channel. It does not count as a market alert. The bot reports whether sending succeeded, failed, or was uncertain.
+- **Per alert:** time, match, line, alerted ask and result: **won ✅ / lost ❌ / pending ⏳**.
+- **Total:** as if you'd bought one share at each alerted ask. A win earns 100¢ − ask. A loss costs the ask.
+  *Example:* 80¢ win + 85¢ loss → +20¢ and −85¢ = **−65¢ on 165¢**.
+- **On/off:** **Daily Report** in `/menu` (the button shows the current state). Alerts are still recorded while it's off. Reports missed while it's off aren't sent later. Exception: turning it back on the same day still sends the previous day's report.
 
-If alerts are missing, check that the server is running, your league is enabled, the schedule is active, and an eligible market has an ask at or below its limit. Check **Live Markets**, its timestamp, and **Status**; the same market may already have alerted. Use the test notification to check delivery.
+## 🔔 Status, testing and troubleshooting
+
+- **Status:** active leagues, schedule, default limits, number of custom limits, daily report on/off, and recorded API health.
+- **Send Test Notification:** a labeled test through the alert channel. It doesn't count as an alert. It reports success, failure or uncertain.
+
+**No alerts?** Check that:
+1. The server is running.
+2. The league is enabled.
+3. You're within monitoring hours.
+4. A market's ask is at or below its limit. Use **Live Markets** and its timestamp.
+5. The market hasn't already alerted (see **Status**).
+6. Delivery works. Use the test notification.
