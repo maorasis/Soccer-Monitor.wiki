@@ -48,6 +48,7 @@ The earlier websocket monitor (`soccer_monitor.py`, with API-Football) and its t
 2. **Outcomes:** each unresolved alert is looked up at the CLOB market endpoint by condition ID (Gamma's `conditionId`). This alert's token marked `winner` = win. Another token marked `winner` = loss. No winner yet = pending.
 3. **Retries:** failed lookups retry every minute until 10:00. After that, the report is sent with those alerts pending.
 4. **Math:** one share at the alerted ask. A win earns `1 - ask`, a loss costs the ask. Pending alerts are excluded from the total.
+   **Peak bid:** every poll, `record_peak_bids` raises `alert_log.peak_bid` to the current best bid for unresolved alerts on that token from the last 6 hours. The report shows `min(peak_bid, 95¢)` when it is at least 92¢ (`SELL_TARGET_MIN` / `SELL_TARGET_MAX`), otherwise the top bid.
 5. **Delivery:** an explicit Telegram failure retries on the next check. A sent or uncertain report is recorded in `daily_reports` and not repeated.
 
 The menu's **Daily Report** button toggles `RuntimeConfig.daily_report_enabled`. Alerts are logged either way.
