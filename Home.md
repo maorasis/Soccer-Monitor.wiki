@@ -1,103 +1,172 @@
 # ⚽ Football Under Monitor
 
-A Telegram bot that alerts you when live soccer **Under** markets on Polymarket get cheap. It only sends information. It never places orders.
+Telegram bot that alerts when live soccer **Under** markets on Polymarket get cheap.
 
-**Before you start:** the bot must be running and your chat configured by the host. Installation: [Oracle deployment guide](https://github.com/maorasis/Soccer-Monitor/blob/main/soccer_monitor/oracle_daemon_guide.md). Technical details: [Soccer Monitors](Soccer-Monitors).
+- 📣 Sends alerts only. **Never places orders.**
+- 🖥️ The host must install it and configure your chat first: [Oracle deployment guide](https://github.com/maorasis/Soccer-Monitor/blob/main/soccer_monitor/oracle_daemon_guide.md).
 
 ## 👀 How it works
 
-About every **15 seconds** during your monitoring hours, the bot checks the **lowest ask** (cheapest sell offer) of live, full-game Under markets in your enabled leagues:
+Every **15 seconds** during monitoring hours, the bot checks the **lowest ask** of live full-game Under markets in enabled leagues.
 
-| Market | Wins if total goals are | Default limit |
-| --- | --- | ---: |
-| Under 5.5 | 5 or fewer | 80¢ |
-| Under 6.5 | 6 or fewer | 85¢ |
-| Under 7.5 | 7 or fewer | 85¢ |
+| Market | Wins if total goals ≤ | Default limit |
+| --- | :---: | ---: |
+| Under 5.5 | 5 | 80¢ |
+| Under 6.5 | 6 | 85¢ |
+| Under 7.5 | 7 | 85¢ |
 
-- **Alert rule:** ask **at or below** the limit → alert with match, league, line, ask, limit and a Polymarket link.
-  *Example:* Under 5.5 at 79¢, limit 80¢ → alert.
-- **First look counts:** the price doesn't need to drop while the bot watches. Already low on the first check is enough.
-- **Once per market:** each market alerts once, even across restarts, unless you [rearm](#-rearm-an-alert) it.
-- **Prices move:** prices and order books can change between checks and before you open the link.
+- 🔔 **Alert rule:** ask **≤ limit** → alert with match, league, line, ask, limit and a Polymarket link.
+  - *Under 5.5 at 79¢, limit 80¢ → alert ✅*
+  - *Under 5.5 at 82¢, limit 80¢ → no alert ❌*
+- 👁️ **First look counts:** already below the limit on the first check is enough.
+- 1️⃣ **Once per market**, even across restarts, unless you [rearm](#-rearm) it.
+- ⚡ Prices can change before you open the link.
+- 📈 **Fair Value** (on by default, toggle in Settings): an estimate calculated from the match's other Under lines.
+  - *`📈 Fair Value: 84.2¢ vs ask: 79¢ 🟢⬆️`*: the ask is below the estimate (🟢⬆️). ❌ = above it, ➖ = equal.
+  - Shows "unavailable" when there isn't enough market data to calculate it.
 
 ## 🚀 Control panel
 
-1. Open the bot's chat in Telegram and send `/start` or `/menu`.
-2. Tap buttons. **Main menu** / **Back** return.
-3. Send `/cancel` to abort a threshold or schedule edit.
+- Send `/start` or `/menu` → tap buttons. **Back** / **Main menu** return.
+- `/cancel` aborts an edit in progress.
+- 🔒 Only the configured chat can control the bot.
 
-Only the configured chat can control the bot. No response? Ask the host to check the chat ID.
-
-## 🏆 Leagues
-
-**Manage Leagues** → tap a league to toggle it (✅ on / ❌ off).
-
-- Only enabled leagues are checked. Disabling keeps the league's saved limits.
-- Supported leagues include **Primeira Liga** 🇵🇹 and **Eredivisie** 🇳🇱. On bots set up before they were added, they start disabled.
+| Main menu | What it does |
+| --- | --- |
+| 📊 **Status** | Leagues, schedule, limits, report on/off, API health |
+| ⚙️ **Edit Thresholds** | Change a limit (see below) |
+| 🏆 **Manage Leagues** | Tap a league to toggle ✅ / ❌. Disabling keeps its limits. Also opens 🔎 **Report Missing Alert**. |
+| 📋 **View Thresholds** | All limits (✏️ = custom) |
+| ⚽ **Live Markets** | Live markets that are **≤ limit** right now. Never sends alerts. |
+| ⚙️ **Settings** | 🕒 Monitoring Schedule · ❄️ Edit Cooldown · 🗓 Daily Report · 📈 Fair Value · 🔔 Send Test Notification |
 
 ## 🎯 Alert limits
 
-The limit is the highest ask that triggers an alert. Enter it in **cents**: `80` = 80¢, `85.5` = 85.5¢. Allowed range: above 0, up to 100.
+Enter limits in **cents**, above 0 and up to 100: `80` = 80¢, `85.5` = 85.5¢.
 
-| Goal | Steps |
+- **One league:** Edit Thresholds → league → line → value.
+- **All leagues:** Edit Thresholds → **All leagues** → line → value.
+  - *Under 6.5 → `88` sets 88¢ in **every** league (disabled ones too). Under 5.5 and 7.5 stay the same.*
+
+## 🔁 Rearm
+
+Tap the blue **🔁 Rearm in 15 min** button on an alert to get **one** follow-up for that market.
+
+| Before tap | After tap |
 | --- | --- |
-| One league | **Edit Thresholds** → league → line → send value → wait for confirmation |
-| One line, all leagues | **Edit Thresholds → All leagues** → line → send value → wait for confirmation |
-| View limits | **View Thresholds** (✏️ = custom, unmarked = default; also shows enabled state; **Next** / **Previous** to browse) |
+| 🔵 `🔁 Rearm in 15 min` | 🟢 `✅ Rearmed · alerts again from 18:15` |
 
-"All leagues" overwrites that line in **every** league, disabled ones included. Other lines stay as they are.
-*Example:* Under 6.5 → `88` sets 88¢ for Under 6.5 everywhere. Under 5.5 and 7.5 don't change.
-
-## ⚽ Live Markets
-
-**Live Markets** shows active games in enabled leagues, listing only Under markets whose ask is **at or below** that league-and-line limit. Markets above the limit or with no ask are hidden.
-*Example:* with an 80¢ limit, 79¢ and 80¢ appear; 82¢ doesn't.
-
-- Shows the current limit and the fetch time.
-- Every open or page change fetches again, even outside monitoring hours. Prices can change after the fetch.
-- Viewing never sends alerts. A listed market may already have alerted.
-- A failed fetch shows an error.
-
-## 🔁 Rearm an alert
-
-Tap **Rearm in 15 min** on an alert to get **one** follow-up for that market line:
-
-- The countdown starts when you tap. Tapping again doesn't restart it.
-- After it ends, the first poll that finds the market live and the ask at or below the current limit sends the follow-up. Until then, it stays pending while the market is live.
-- The follow-up has its own rearm button.
-
-**Change the delay:** **Alert Cooldown** in `/menu` → whole number from **2 to 1,440** minutes. This applies to future alerts only. Existing buttons and scheduled rearms keep their timing.
-
-Rearms survive restarts (stored in `live_under_alerts.sqlite3`). Keep that file when moving the server.
+- ⏳ The countdown starts when you tap. Tapping the green button again only repeats the time.
+- 🔔 After it ends, the first poll where the market is live and **≤ limit** sends the follow-up, which has its own rearm button.
+- 📋 In the daily report the market stays **one line**, marked `🔁×2` ([see below](#-daily-report)).
+- 💾 Survives restarts (`live_under_alerts.sqlite3`).
+- Changing the delay (Settings → **Edit Cooldown**, 2–1,440 min) affects future alerts only.
 
 ## 🕒 Monitoring hours
 
-**Monitoring Schedule** shows the hours, whether monitoring is active now, and the next start if not. Default: **14:00–23:00 Asia/Jerusalem**.
-
-To change: **Change schedule** → send `start end timezone`, e.g. `14:00 23:00 Asia/Jerusalem` → wait for confirmation. The change applies from the next poll.
-
-- 24-hour times. IANA timezone name, e.g. `Europe/London`.
-- Start and end must differ. Overnight works: `22:00 02:00 Asia/Jerusalem`.
+- Default: **14:00–23:00 Asia/Jerusalem**.
+- To change: Settings → Monitoring Schedule → **Change schedule** → send `start end timezone`.
+  - *`14:00 23:00 Asia/Jerusalem`*
+  - *`22:00 02:00 Europe/London` (overnight works) 🌙*
+- 24-hour times, IANA timezone, start ≠ end. Applies from the next poll.
 
 ## 🗓 Daily report
 
-After a day with at least one alert, you get a summary at **09:00** (monitoring timezone). No alerts, no report.
+At **09:00**, a summary of yesterday's alerts. No alerts, no report.
 
-- **Per alert:** time, match, line, alerted ask and result: **won ✅ / lost ❌ / pending ⏳**.
-- **Total:** as if you'd bought one share at each alerted ask. A win earns 100¢ − ask. A loss costs the ask.
-  *Example:* 80¢ win + 85¢ loss → +20¢ and −85¢ = **−65¢ on 165¢**.
-- **Sell window (92–95¢):** after each alert the monitor records the highest bid seen while the match was live. If it reached 92¢, the alert shows **🎯 sell N¢**, the best price you could have sold at inside 92–95¢ (a bid above 95¢ shows as 95¢). Otherwise it shows the **top bid**. The summary counts how many alerts reached the window. Bids are checked every poll (15 s), so a short spike between polls can be missed.
-- **On/off:** **Daily Report** in `/menu` (the button shows the current state). Alerts are still recorded while it's off. Reports missed while it's off aren't sent later. Exception: turning it back on the same day still sends the previous day's report.
+**📋 Layout:** alerts grouped by league → match. **One line per market**: time, line, ask, result.
 
-## 🔔 Status, testing and troubleshooting
+- 🔁 **Rearmed market:** still one line, with the first alert's time and ask. `🔁×N` = alerts it sent. Counts once in the stats.
 
-- **Status:** active leagues, schedule, default limits, number of custom limits, daily report on/off, and recorded API health.
-- **Send Test Notification:** a labeled test through the alert channel. It doesn't count as an alert. It reports success, failure or uncertain.
+**🏁 Results:**
 
-**No alerts?** Check that:
-1. The server is running.
-2. The league is enabled.
-3. You're within monitoring hours.
-4. A market's ask is at or below its limit. Use **Live Markets** and its timestamp.
-5. The market hasn't already alerted (see **Status**).
-6. Delivery works. Use the test notification.
+| Mark | Meaning |
+| --- | --- |
+| ✅ | Win: the Under won, **or** the bid reached the 92–95¢ sell window |
+| ❌ | Loss: the Under lost and never reached 92¢ |
+| ⏳ | Pending: no result yet |
+| 🎯 N¢ (+M min) | Best possible sell price in the 92–95¢ window, and minutes from the alert until the bid reached it |
+| ✗ | A pending alert that hasn't reached 92¢ yet |
+| 🔁×N | Rearmed: N alerts for this market, shown as one line |
+
+*Examples:*
+
+```text
+18:42 U5.5 @ 81¢ → ✅ +13¢ · 🎯 94¢ (+18 min)   went Over, but could sell at 94¢ → win
+20:05 U6.5 @ 85¢ → ✅ +15¢                      Under won
+21:10 U5.5 @ 80¢ → ❌ -80¢                      went Over, never reached 92¢
+22:30 U7.5 @ 84¢ → ⏳ · ✗                       still pending
+19:05 U6.5 @ 85¢ → ✅ +8¢ · 🎯 93¢ (+35 min) · 🔁×2   rearmed, alerted twice → one line
+```
+
+- 💰 **The ¢ after the result:** Under won = 100¢ − ask, sale at 🎯 = 🎯 − ask, loss = −ask. There's no daily P&L total.
+- 📊 **Bottom of the report:** 7-day win rate overall and per line, plus win rate by alerted price (<82¢ / 82–84¢ / 85–87¢ / 88¢+).
+- ⚠️ Bids are checked every 15 s, so a very short spike can be missed.
+- 📴 Toggle it in Settings. While the report is off, alerts are still logged, but reports aren't sent later.
+
+## 🧰 Troubleshooting
+
+**No alerts?** Check:
+
+1. ✅ The server is running.
+2. ✅ The league is enabled.
+3. ✅ It's within monitoring hours.
+4. ✅ A market is **≤ limit** (check **Live Markets**).
+5. ✅ It hasn't already alerted (check **Status**).
+6. ✅ **Send Test Notification** works.
+
+🔎 **Still missing?** Manage Leagues → **Report Missing Alert** → league → paste the Polymarket link. The bot explains why the match didn't alert. If the league tag is missing, it offers an **Add tag** button that fixes the mapping from the next scan.
+
+---
+
+## 🛠️ Internals (for developers)
+
+One daemon polls Polymarket (Gamma + CLOB APIs) and sends messages through Telegram.
+
+| File | Role |
+| --- | --- |
+| [`live_under_monitor.py`](https://github.com/maorasis/Soccer-Monitor/blob/main/soccer_monitor/live_under_monitor.py) | Polling, alerts, rearms, fair value, `main` |
+| [`market_discovery.py`](https://github.com/maorasis/Soccer-Monitor/blob/main/soccer_monitor/market_discovery.py) | Gamma events, league mapping, order books |
+| [`market_diagnostics.py`](https://github.com/maorasis/Soccer-Monitor/blob/main/soccer_monitor/market_diagnostics.py) | "Report Missing Alert" checks |
+| [`daily_report.py`](https://github.com/maorasis/Soccer-Monitor/blob/main/soccer_monitor/daily_report.py) | Alert log, results, peak bids, the report |
+| [`bot_ui.py`](https://github.com/maorasis/Soccer-Monitor/blob/main/soccer_monitor/bot_ui.py) | Telegram control panel (aiogram) |
+| [`config_manager.py`](https://github.com/maorasis/Soccer-Monitor/blob/main/soccer_monitor/config_manager.py) | Leagues and saved settings |
+| [`common.py`](https://github.com/maorasis/Soccer-Monitor/blob/main/soccer_monitor/common.py) | Telegram sending, API health, error alerts |
+
+**💾 State**
+
+- `config_state.json`: leagues, limits, cooldown, schedule, report switch. Saved atomically. Not reloaded if edited by hand.
+- `live_under_alerts.sqlite3`: claimed alerts, rearms, `alert_log`, sent reports. **Keep it when moving servers.**
+- `.env`: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`. 🔐 Never commit it.
+- ⚠️ No locking: **never run two daemons** with the same config or bot token.
+
+**🔄 Alert flow**
+
+1. Gamma → live events in enabled leagues, ≤ 4 h since kickoff, supported Under lines.
+2. CLOB → order books in batches of 100 → lowest valid ask.
+3. Ask ≤ limit → claim the token in SQLite → send with a blue Rearm button (`style: primary`). A tap turns it green (`style: success`).
+4. Send failed → the claim is released for a retry. Result uncertain → the claim is kept (no duplicates).
+
+**🗓 Report flow**
+
+- From 09:00, results come from CLOB by `conditionId`. Failed lookups retry until 10:00, then show as ⏳.
+- Every poll raises `peak_bid` for alerts from the last 6 h, and sets `target_at` the first time the bid is ≥ 92¢. Only tokens with such an alert are written.
+- 🔁 Each rearm follow-up is its own `alert_log` row. `alerts_for_day` merges rows per token: first row's time and ask, best `peak_bid`, earliest `target_at`. A follow-up after midnight stays with its first day. An outcome is written to every row of the token.
+
+**🔐 Control panel and errors**
+
+- Messages and button presses are accepted only from `TELEGRAM_CHAT_ID`. The panel refuses to start if it is missing or invalid.
+- `ApiHealth` records the calls the daemon already makes. **Status** never probes a service.
+- ERROR logs are sent to Telegram, at most once per hour per code location. An API that keeps failing for 30 min sends one alert. A failure to send to Telegram is never reported through Telegram.
+
+**🧰 Helper script**
+
+- [`fetch_and_plot_trades.py`](https://github.com/maorasis/Soccer-Monitor/blob/main/soccer_monitor/scripts/fetch_and_plot_trades.py): fetches a market's price history and writes a CSV and a plot to the working directory. ⚠️ It calls external services and writes files, so check its constants first. The `1 - price` series is calculated, not fetched.
+
+**🧪 Tests and deployment**
+
+- From `soccer_monitor/`, run `uv run python -m unittest`. Tests run offline. CI runs them on every push and PR.
+- 🚀 Deploy: **Actions → Deploy to Oracle** tests the new code, then pulls and restarts on the server ([how it works](https://github.com/maorasis/Soccer-Monitor/blob/main/ORACLE_RELOAD.md#-automatic-deploy-soccer--sma)).
+- Service: [`soccer_monitor.service`](https://github.com/maorasis/Soccer-Monitor/blob/main/soccer_monitor/soccer_monitor.service). Dependencies are pinned in [`uv.lock`](https://github.com/maorasis/Soccer-Monitor/blob/main/uv.lock).
+
+📚 [Soccer README](https://github.com/maorasis/Soccer-Monitor/blob/main/soccer_monitor/README.md) · [Deployment guide](https://github.com/maorasis/Soccer-Monitor/blob/main/soccer_monitor/oracle_daemon_guide.md) · [🤖 Reem bot wiki](https://github.com/maorasis/Soccer-Monitor/blob/main/reem_trading/Wiki.md)
