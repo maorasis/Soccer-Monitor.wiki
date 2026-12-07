@@ -14,6 +14,7 @@ Every **15 seconds** during monitoring hours, the bot checks the **lowest ask** 
 | Under 5.5 | 5 | 80¢ |
 | Under 6.5 | 6 | 85¢ |
 | Under 7.5 | 7 | 85¢ |
+| Under 8.5 | 8 | 92¢ |
 
 - 🔔 **Alert rule:** ask **≤ limit** → alert with match, league, line, ask, limit and a Polymarket link.
   - *Under 5.5 at 79¢, limit 80¢ → alert ✅*
@@ -24,6 +25,16 @@ Every **15 seconds** during monitoring hours, the bot checks the **lowest ask** 
 - 📈 **Fair Value** (on by default, toggle in Settings): an estimate calculated from the match's other Under lines.
   - *`📈 Fair Value: 84.2¢ vs ask: 79¢ 🟢⬆️`*: the ask is below the estimate (🟢⬆️). ❌ = above it, ➖ = equal.
   - Shows "unavailable" when there isn't enough market data to calculate it.
+
+## 🏆 Leagues
+
+| | Leagues |
+| --- | --- |
+| ✅ **On by default** | Premier League · La Liga · Serie A · Bundesliga · Ligue 1 · Primeira Liga · Eredivisie · Israeli Premier League · Belgian Pro League · Swiss Super League · World Cup · UEFA Nations League |
+| ➖ **Off by default** | Euro Championship · Champions League · Europa League · Conference League · FA Cup · Carabao Cup · Copa del Rey · DFB Pokal · Coppa Italia |
+
+- Toggle any league in **Manage Leagues**.
+- ⚠️ An existing install keeps its saved list, so a newly added league (like Belgium or Switzerland) must be turned on there once.
 
 ## 🚀 Control panel
 
@@ -46,7 +57,7 @@ Enter limits in **cents**, above 0 and up to 100: `80` = 80¢, `85.5` = 85.5¢.
 
 - **One league:** Edit Thresholds → league → line → value.
 - **All leagues:** Edit Thresholds → **All leagues** → line → value.
-  - *Under 6.5 → `88` sets 88¢ in **every** league (disabled ones too). Under 5.5 and 7.5 stay the same.*
+  - *Under 6.5 → `88` sets 88¢ in **every** league (disabled ones too). The other lines stay the same.*
 
 ## 🔁 Rearm
 
@@ -58,7 +69,7 @@ Tap the blue **🔁 Rearm in 15 min** button on an alert to get **one** follow-u
 
 - ⏳ The countdown starts when you tap. Tapping the green button again only repeats the time.
 - 🔔 After it ends, the first poll where the market is live and **≤ limit** sends the follow-up, which has its own rearm button.
-- 📋 In the daily report the market stays **one line**, marked `🔁×2` ([see below](#-daily-report)).
+- 📋 In the daily report the market stays **one line**, with no mark ([see below](#-daily-report)).
 - 💾 Survives restarts (`live_under_alerts.sqlite3`).
 - Changing the delay (Settings → **Edit Cooldown**, 2–1,440 min) affects future alerts only.
 
@@ -76,7 +87,7 @@ At **09:00**, a summary of yesterday's alerts. No alerts, no report.
 
 **📋 Layout:** alerts grouped by league → match. **One line per market**: time, line, ask, result.
 
-- 🔁 **Rearmed market:** still one line, with the first alert's time and ask. `🔁×N` = alerts it sent. Counts once in the stats.
+- 🔁 **Rearmed market:** still one line, with the first alert's time and ask, and no mark. Counts once in the stats.
 
 **🏁 Results:**
 
@@ -87,7 +98,6 @@ At **09:00**, a summary of yesterday's alerts. No alerts, no report.
 | ⏳ | Pending: no result yet |
 | 🎯 N¢ (+M min) | Best possible sell price in the 92–95¢ window, and minutes from the alert until the bid reached it |
 | ✗ | A pending alert that hasn't reached 92¢ yet |
-| 🔁×N | Rearmed: N alerts for this market, shown as one line |
 
 *Examples:*
 
@@ -96,11 +106,11 @@ At **09:00**, a summary of yesterday's alerts. No alerts, no report.
 20:05 U6.5 @ 85¢ → ✅ +15¢                      Under won
 21:10 U5.5 @ 80¢ → ❌ -80¢                      went Over, never reached 92¢
 22:30 U7.5 @ 84¢ → ⏳ · ✗                       still pending
-19:05 U6.5 @ 85¢ → ✅ +8¢ · 🎯 93¢ (+35 min) · 🔁×2   rearmed, alerted twice → one line
+19:05 U6.5 @ 85¢ → ✅ +8¢ · 🎯 93¢ (+35 min)   rearmed, alerted twice → still one line
 ```
 
 - 💰 **The ¢ after the result:** Under won = 100¢ − ask, sale at 🎯 = 🎯 − ask, loss = −ask. There's no daily P&L total.
-- 📊 **Bottom of the report:** 7-day win rate overall and per line, plus win rate by alerted price (<82¢ / 82–84¢ / 85–87¢ / 88¢+).
+- 📊 **Bottom of the report:** 7-day win rate overall, then each line and each alerted price range (<84¢ / 84–87¢ / 88¢+) on its own row.
 - ⚠️ Bids are checked every 15 s, so a very short spike can be missed.
 - 📴 Toggle it in Settings. While the report is off, alerts are still logged, but reports aren't sent later.
 
@@ -136,13 +146,13 @@ One daemon polls Polymarket (Gamma + CLOB APIs) and sends messages through Teleg
 **💾 State**
 
 - `config_state.json`: leagues, limits, cooldown, schedule, report switch. Saved atomically. Not reloaded if edited by hand.
-- `live_under_alerts.sqlite3`: claimed alerts, rearms, `alert_log`, sent reports. **Keep it when moving servers.**
+- `live_under_alerts.sqlite3`: claimed alerts, rearms, `alert_log`, sent reports, league tags (`league_tags`, including ones added with **Add tag**). **Keep it when moving servers.**
 - `.env`: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`. 🔐 Never commit it.
 - ⚠️ No locking: **never run two daemons** with the same config or bot token.
 
 **🔄 Alert flow**
 
-1. Gamma → live events in enabled leagues, ≤ 4 h since kickoff, supported Under lines.
+1. Gamma → live events in enabled leagues, ≤ 4 h since kickoff, supported Under lines. An event's league comes from its tag labels, matched case-insensitively against `league_tags`.
 2. CLOB → order books in batches of 100 → lowest valid ask.
 3. Ask ≤ limit → claim the token in SQLite → send with a blue Rearm button (`style: primary`). A tap turns it green (`style: success`).
 4. Send failed → the claim is released for a retry. Result uncertain → the claim is kept (no duplicates).
@@ -166,7 +176,8 @@ One daemon polls Polymarket (Gamma + CLOB APIs) and sends messages through Teleg
 **🧪 Tests and deployment**
 
 - From `soccer_monitor/`, run `uv run python -m unittest`. Tests run offline. CI runs them on every push and PR.
-- 🚀 Deploy: **Actions → Deploy to Oracle** tests the new code, then pulls and restarts on the server ([how it works](https://github.com/maorasis/Soccer-Monitor/blob/main/ORACLE_RELOAD.md#-automatic-deploy-soccer--sma)).
+- 🚀 Deploy: **Actions → Deploy to Oracle** tests the new code, then pulls and restarts on the server ([how it works](https://github.com/maorasis/Soccer-Monitor/blob/main/ORACLE_RELOAD.md#-automatic-deploy-soccer--sma--reem)).
+- 📣 Host notices from this bot: `✅ Deployed …` after a successful deploy, and `🛑 <bot> stopped …` when a bot (soccer, SMA or Reem) crashed 5 times in 15 min and systemd stopped restarting it.
 - Service: [`soccer_monitor.service`](https://github.com/maorasis/Soccer-Monitor/blob/main/soccer_monitor/soccer_monitor.service). Dependencies are pinned in [`uv.lock`](https://github.com/maorasis/Soccer-Monitor/blob/main/uv.lock).
 
-📚 [Soccer README](https://github.com/maorasis/Soccer-Monitor/blob/main/soccer_monitor/README.md) · [Deployment guide](https://github.com/maorasis/Soccer-Monitor/blob/main/soccer_monitor/oracle_daemon_guide.md) · [🤖 Reem bot wiki](https://github.com/maorasis/Soccer-Monitor/blob/main/reem_trading/Wiki.md)
+📚 [Soccer README](https://github.com/maorasis/Soccer-Monitor/blob/main/soccer_monitor/README.md) · [Deployment guide](https://github.com/maorasis/Soccer-Monitor/blob/main/soccer_monitor/oracle_daemon_guide.md) · [🤖 Reem bot wiki](Reem-Trading-Bot)

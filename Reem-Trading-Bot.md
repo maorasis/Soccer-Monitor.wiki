@@ -44,11 +44,11 @@ Open the bot's **private chat** → `/start`. Three buttons appear:
 | Source bet | Reem bets |
 | --- | --- |
 | ≤ $50 | **Same amount** |
-| > $50 | **Half** |
+| > $50 | **80%** |
 
 ```text
 Source $40  →  Reem $40
-Source $60  →  Reem $30   (even if it filled as $35 + $25)
+Source $60  →  Reem $48   (even if it filled as $35 + $25)
 ```
 
 - ⚽ **Sports markets:** bought automatically.
@@ -142,6 +142,7 @@ uv run --frozen python copy_bot.py --live # go live
 
 - 🚚 **Moving servers:** stop the old instance → copy the database **with its sidecar files** → run only one live instance.
 - 🔁 **Restart:** keeps pending activity and the Pause state. A normal unpaused stop tries to cancel the copied sell orders. Check Polymarket after a crash.
+- 🚀 **Deploys need no Pause:** the deploy restarts Reem only when its code changed. It sends `SIGUSR1`: Reem finishes its check, exits **keeping its open orders**, and restarts on the new code (🔄 **Upgraded**). Down only for the pull.
 
 ## 🧰 Troubleshooting
 
@@ -154,4 +155,4 @@ uv run --frozen python copy_bot.py --live # go live
 | ▶️ Resume does nothing | `/resume` only shows the warning. Use `/resume confirm`, which won't work after a 🛑 error. |
 | 🛑 Unknown outcome | Don't restart repeatedly or delete state. The host must reconcile. |
 
-📚 [Technical README](README.md) · [`.env.example`](.env.example) · [⚽ Soccer wiki](../soccer_monitor/wiki/Home.md)
+📚 [Technical README](https://github.com/maorasis/Soccer-Monitor/blob/main/reem_trading/README.md) · [`.env.example`](https://github.com/maorasis/Soccer-Monitor/blob/main/reem_trading/.env.example) · [⚽ Soccer wiki](Home)

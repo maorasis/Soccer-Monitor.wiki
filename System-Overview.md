@@ -1,62 +1,50 @@
-# System overview
+# 🧭 System overview
 
-Verified against the working tree on 2026-11-22.
+Checked against the code on 2026-12-07. The user guides are on [⚽ Home](Home) and [🤖 Reem Trading Bot](Reem-Trading-Bot).
 
-The repository contains separate Python entry points, not one combined daemon:
+The repository holds **three separate bots**. Each one has its own folder, `.env`, state, systemd service and Telegram bot.
 
-| Entry point | Responsibility | External systems |
-|---|---|---|
-| [`live_under_monitor.py`](https://github.com/maorasis/Soccer-Monitor/blob/main/live_under_monitor.py) | Poll live full-game Under markets, compare asks with per-league limits, and send alerts. | Polymarket Gamma and CLOB HTTP APIs; Telegram |
-| [`soccer_monitor.py`](https://github.com/maorasis/Soccer-Monitor/blob/main/soccer_monitor.py) | Discover soccer markets and detect downward ask crossings from websocket books. | API-Football, Polymarket Gamma and CLOB websocket, Telegram |
-| [`sma_crossover_bot.py`](https://github.com/maorasis/Soccer-Monitor/blob/main/sma_crossover_bot.py) | Scan S&P 500 stocks for 150-day SMA crossovers and send charts. | Wikipedia, Yahoo Finance through yfinance, Telegram |
+| Folder | Bot | Talks to | Service |
+| --- | --- | --- | --- |
+| [`soccer_monitor/`](https://github.com/maorasis/Soccer-Monitor/tree/main/soccer_monitor) | Live soccer **Under** alerts and a daily report. Never trades. | Polymarket Gamma + CLOB HTTP APIs, Telegram | [`soccer_monitor.service`](https://github.com/maorasis/Soccer-Monitor/blob/main/soccer_monitor/soccer_monitor.service) |
+| [`reem_trading/`](https://github.com/maorasis/Soccer-Monitor/tree/main/reem_trading) | Copies one Polymarket account into Reem's account | Polymarket APIs (`polymarket-client` SDK), Polygon RPC (cash balance), Telegram | [`reem_trading.service`](https://github.com/maorasis/Soccer-Monitor/blob/main/reem_trading/reem_trading.service) |
+| [`sma_bot/`](https://github.com/maorasis/Soccer-Monitor/tree/main/sma_bot) | S&P 500 150-day SMA crossover alerts with charts | Wikipedia, Yahoo Finance (yfinance), Telegram | [`sma_crossover_bot.service`](https://github.com/maorasis/Soccer-Monitor/blob/main/sma_bot/sma_crossover_bot.service) |
 
-The two soccer implementations share [`bot_ui.py`](https://github.com/maorasis/Soccer-Monitor/blob/main/bot_ui.py),
-[`config_manager.py`](https://github.com/maorasis/Soccer-Monitor/blob/main/config_manager.py), and health, error, title parsing and
-Telegram helpers in `soccer_monitor.py`. `RuntimeConfig(under_totals=True)` selects
-the live-Under control-panel behavior. The stock bot uses separate credentials and
-does not use that control panel. See [soccer monitors](Soccer-Monitors) and
-[stock and tools](Stock-Bot-and-Tools).
+## 📦 Dependencies
 
-## Configuration and state
+- **Soccer + SMA** share the root [`pyproject.toml`](https://github.com/maorasis/Soccer-Monitor/blob/main/pyproject.toml) and [`uv.lock`](https://github.com/maorasis/Soccer-Monitor/blob/main/uv.lock). Run `uv sync` once at the root. On the server they use the root `venv/`.
+- **Reem** has its own [`pyproject.toml`](https://github.com/maorasis/Soccer-Monitor/blob/main/reem_trading/pyproject.toml) and `uv.lock`. Run `uv sync --frozen` inside `reem_trading/`. On the server it uses `reem_trading/.venv/`.
 
-- `RuntimeConfig` loads `config_state.json` by default and saves by writing a
-  temporary file and replacing the original. Its active league list, legacy
-  global/league thresholds, per-league Under limits, and polling schedule are
-  held in memory. The Under limit and schedule setters restore their previous
-  in-memory values if saving fails. The file is not watched for external edits.
-  Source: [`config_manager.py`](https://github.com/maorasis/Soccer-Monitor/blob/main/config_manager.py), `RuntimeConfig`.
-- The live-Under daemon records claimed token IDs in `live_under_alerts.sqlite3`
-  beside the config file. The websocket daemon tracks token alerts in memory and
-  clears that history on the Israel-local date change. Their alert behavior is
-  different; see [soccer monitors](Soccer-Monitors).
-- The websocket daemon loads `team_mapping.json` to match Polymarket names to
-  API-Football names. The mapper script can update it. The stock bot stores
-  ticker alert dates in `sma_state.json`. Sources: `MarketDiscovery.load_team_mapping`,
-  `scripts/team_mapper.py:save_mapping`, `sma_crossover_bot.py:save_state`.
-- Environment variables are loaded with `python-dotenv`; see the constants at
-  the top of the respective entry point. Do not commit credentials. The soccer
-  processes use `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`; the websocket daemon
-  also uses `API_FOOTBALL_KEY`. The stock bot uses `SMA_TELEGRAM_BOT_TOKEN` and
-  `SMA_TELEGRAM_CHAT_ID`.
+## 🔐 Configuration and state
 
-The config save is atomic for a single replacement, but there is no inter-process
-locking or automatic reload in `RuntimeConfig`. Running both soccer daemons with
-the same config path can therefore lead to stale in-memory settings and overwritten
-changes. The same Telegram bot token also cannot safely be assumed to support
-independent simultaneous polling consumers.
+| Bot | `.env` | State (keep it when moving servers) |
+| --- | --- | --- |
+| Soccer | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | `config_state.json` (settings), `live_under_alerts.sqlite3` (alerts, rearms, alert log, reports, league tags) |
+| Reem | Source read credentials, Reem's signing credentials, `REEM_TELEGRAM_BOT_TOKEN`, `REEM_TELEGRAM_USER_ID` | `copy_state.sqlite3` **with its sidecar files** (trades, orders, Pause, queued notices) |
+| SMA | `SMA_TELEGRAM_BOT_TOKEN`, `SMA_TELEGRAM_CHAT_ID` | `sma_state.json` (tickers already alerted) |
 
-## Execution and deployment
+- 🔐 Never commit a `.env`. Each folder has a `.env.example`.
+- ⚠️ Never run two copies of the same bot. Soccer has no locking; Reem refuses a second instance.
 
-Dependencies and Python compatibility are declared in [pyproject.toml](https://github.com/maorasis/Soccer-Monitor/blob/main/pyproject.toml),
-with resolved versions in [uv.lock](https://github.com/maorasis/Soccer-Monitor/blob/main/uv.lock). The checked-in
-[`soccer_monitor.service`](https://github.com/maorasis/Soccer-Monitor/blob/main/soccer_monitor.service) starts the live-Under entry
-point, and [`sma_crossover_bot.service`](https://github.com/maorasis/Soccer-Monitor/blob/main/sma_crossover_bot.service) starts the
-stock bot. See the [deployment guide](https://github.com/maorasis/Soccer-Monitor/blob/main/oracle_daemon_guide.md) for the checked-in
-operational instructions. Actual deployed versions and process topology are unknown.
+## 🚀 Deployment
 
-Tests are a mixture of `unittest` classes and standalone Python scripts under
-[`tests/`](https://github.com/maorasis/Soccer-Monitor/tree/main/tests/). Some scripts perform real network calls or send messages;
-read their module docstrings and setup before running them. In particular,
-`test_threshold_alert.py` explicitly sends a real Telegram message.
+- The live bots run on an Oracle Ubuntu server, all from one checkout at `/home/ubuntu/soccer_monitor`.
+- **Actions → Deploy to Oracle** ([workflow](https://github.com/maorasis/Soccer-Monitor/blob/main/.github/workflows/deploy-oracle.yml)) runs [`scripts/deploy_oracle.sh`](https://github.com/maorasis/Soccer-Monitor/blob/main/scripts/deploy_oracle.sh) on the server:
+  1. Preflight checks, then the tests on the new code.
+  2. Pull, dependencies, restart of **soccer** and **SMA**.
+  3. **Reem** restarts only if its own code changed: `SIGUSR1` → it exits keeping its open orders and starts on the new code. No `/pause` needed.
+- Exit codes: `0` deployed or up to date · `2` stopped before any change · `3` tests failed · `4` update failed · `5` a service did not start.
+- 📣 The soccer bot's chat gets `✅ Deployed …` after a deploy, and `🛑 <bot> stopped …` when a bot crashed 5 times in 15 min and systemd stopped restarting it ([`bot-failure-notify@.service`](https://github.com/maorasis/Soccer-Monitor/blob/main/scripts/systemd/bot-failure-notify@.service), [`notify_telegram.sh`](https://github.com/maorasis/Soccer-Monitor/blob/main/scripts/notify_telegram.sh)).
+- Manual steps: [Oracle reload guide](https://github.com/maorasis/Soccer-Monitor/blob/main/ORACLE_RELOAD.md) · [Soccer deployment guide](https://github.com/maorasis/Soccer-Monitor/blob/main/soccer_monitor/oracle_daemon_guide.md).
 
+## 🧪 Tests
 
+| Bot | Command | Notes |
+| --- | --- | --- |
+| Soccer | `cd soccer_monitor && uv run python -m unittest` | Offline: HTTP and Telegram are simulated |
+| Reem | `cd reem_trading && uv run python -m unittest discover -s tests` | Offline |
+| SMA | none | Use `--dry-run` (fetches live data, sends nothing) |
+
+[GitHub Actions](https://github.com/maorasis/Soccer-Monitor/blob/main/.github/workflows/tests.yml) runs the Soccer and Reem suites on every push and pull request.
+
+More: [Soccer internals](Soccer-Monitors) · [SMA bot and tools](Stock-Bot-and-Tools)
