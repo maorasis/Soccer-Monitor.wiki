@@ -1,7 +1,7 @@
 ### 📚 Wiki
 
 - [⚽ Football Under](Home)
-- [🤖 Reem](Reem-Trading-Bot)
+- [👩🏻‍🦱 Reem](Reem-Trading-Bot)
 - [🤖 Automatic](Automatic-Trader)
 
 ### 🛠️ Technical
