@@ -1,7 +1,8 @@
 ### 📚 Wiki
 
-- [⚽ Soccer Monitor](Home)
-- [🤖 Reem Trading Bot](Reem-Trading-Bot)
+- [⚽ Football Under](Home)
+- [🤖 Reem](Reem-Trading-Bot)
+- [🤖 Automatic](Automatic-Trader)
 
 ### 🛠️ Technical
 
